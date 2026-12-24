@@ -13,134 +13,109 @@
 // @ts-check
 
 module.exports = grammar({
-  name: 'luap',
+  name: "luap",
 
-  inline: $ => [
-    $.quantifier,
-  ],
+  inline: ($) => [$.quantifier],
 
-  conflicts: $ => [
-    [$.range, $.set],
-  ],
+  conflicts: ($) => [[$.range, $._set_item]],
 
   rules: {
-    pattern: $ => seq(
-      optional($.anchor_begin),
-      repeat(
+    pattern: ($) =>
+      seq(
+        optional($.anchor_begin),
+        repeat(
+          choice(
+            alias(token.immediate("$"), $.character), // To resolve ambiguities with the end anchor
+            $.character,
+            $.class_pattern,
+            $.set,
+            $.negated_set,
+            $.capture,
+          ),
+        ),
+        optional($.anchor_end),
+      ),
+
+    anchor_begin: (_) => token.immediate("^"),
+    anchor_end: (_) => prec(1, token.immediate("$")),
+
+    _raw_character: (_) => choice(token.immediate(/[^%\(\[\.\n]/), "."),
+
+    character: ($) => seq($._raw_character, optional($.quantifier)),
+
+    escape_char: (_) => token.immediate(/[^a-zA-Z0-9]/),
+    capture_index: (_) => token.immediate(/[1-9]/),
+    balanced_match: ($) =>
+      seq(
+        token.immediate("b"),
+        field("first", alias(token.immediate(/./), $.character)),
+        field("last", alias(token.immediate(/./), $.character)),
+      ),
+
+    // The set of a frontier takes no quantifier.
+    frontier_pattern: ($) =>
+      seq(token.immediate("%f"), choice(alias($._set_body, $.set), alias($._negated_set_body, $.negated_set))),
+
+    zero_or_more: (_) => token.immediate("*"),
+    shortest_zero_or_more: (_) => token.immediate("-"),
+    one_or_more: (_) => token.immediate("+"),
+    zero_or_one: (_) => token.immediate("?"),
+
+    quantifier: ($) => choice($.zero_or_more, $.shortest_zero_or_more, $.one_or_more, $.zero_or_one),
+
+    class: ($) => choice($._single_class, $._item_class),
+
+    // Matches one character, so it may take a quantifier.
+    _single_class: ($) => seq(token.immediate("%"), choice(/[acdglpsuwxACDGLPSUWX]/, $.escape_char)),
+
+    // A back reference or balanced match is a whole pattern item: no quantifier.
+    _item_class: ($) => seq(token.immediate("%"), choice($.capture_index, $.balanced_match)),
+
+    class_pattern: ($) =>
+      prec.right(
         choice(
-          alias(token.immediate('$'), $.character), // To resolve ambiguities with the end anchor
-          $.character,
-          $.class_pattern,
-          $.set,
-          $.negated_set,
-          $.capture,
+          seq(alias($._single_class, $.class), optional($.quantifier)),
+          alias($._item_class, $.class),
+          $.frontier_pattern,
         ),
       ),
-      optional($.anchor_end),
-    ),
 
-    anchor_begin: _ => token.immediate('^'),
-    anchor_end: _ => prec(1, token.immediate('$')),
+    range: ($) =>
+      prec.dynamic(
+        1,
+        seq(
+          field("from", alias($._raw_character, $.character)),
+          token.immediate("-"),
+          field("to", alias(/[^\]]/, $.character)),
+        ),
+      ),
 
-    _raw_character: _ => choice(token.immediate(/[^%\(\[\.\n]/), '.'),
+    set: ($) => prec.left(seq($._set_body, optional($.quantifier))),
 
-    character: $ => seq(
-      $._raw_character,
-      optional($.quantifier),
-    ),
+    negated_set: ($) => prec.left(seq($._negated_set_body, optional($.quantifier))),
 
-    escape_char: _ => token.immediate(/[^a-zA-Z0-9]/),
-    capture_index: _ => token.immediate(/[1-9]/),
-    balanced_match: $ => seq(
-      token.immediate('b'),
-      field('first', alias(token.immediate(/./), $.character)),
-      field('last', alias(token.immediate(/./), $.character)),
-    ),
+    _set_body: ($) => seq(token.immediate("["), $._set_items, token.immediate("]")),
 
-    frontier_pattern: $ => seq(
-      token.immediate('%f'),
+    _negated_set_body: ($) => seq(token.immediate("["), token.immediate("^"), $._set_items, token.immediate("]")),
+
+    // A `]` right after the opening `[` or `[^` is a member of the set.
+    _set_items: ($) => choice(seq(alias(token.immediate("]"), $.character), repeat($._set_item)), repeat1($._set_item)),
+
+    _set_item: ($) =>
       choice(
-        $.set,
-        $.negated_set,
+        alias($._raw_character, $.character),
+        alias(token.immediate("-"), $.character),
+        alias(token.immediate("("), $.character),
+        alias(token.immediate("["), $.character),
+        $.range,
+        $.class,
       ),
-    ),
 
-    zero_or_more: _ => token.immediate('*'),
-    shortest_zero_or_more: _ => token.immediate('-'),
-    one_or_more: _ => token.immediate('+'),
-    zero_or_one: _ => token.immediate('?'),
-
-    quantifier: $ => choice(
-      $.zero_or_more,
-      $.shortest_zero_or_more,
-      $.one_or_more,
-      $.zero_or_one,
-    ),
-
-    class: $ => seq(
-      token.immediate('%'),
-      choice(
-        /[acdglpsuwxACDGLPSUWX]/,
-        $.capture_index,
-        $.balanced_match,
-        $.escape_char,
+    capture: ($) =>
+      seq(
+        token.immediate("("),
+        repeat(choice($.set, $.negated_set, $.class_pattern, $.character, $.capture)),
+        token.immediate(")"),
       ),
-    ),
-
-    class_pattern: $ => prec.right(seq(
-      choice($.class, $.frontier_pattern),
-      optional($.quantifier),
-    )),
-
-    range: $ => prec.dynamic(1, seq(
-      field('from', alias($._raw_character, $.character)),
-      token.immediate('-'),
-      field('to', alias(/[^\]]/, $.character)),
-    )),
-
-    set: $ => prec.left(seq(
-      token.immediate('['),
-      repeat1(
-        choice(
-          alias($._raw_character, $.character),
-          alias(token.immediate('-'), $.character),
-          alias(token.immediate('('), $.character),
-          $.range,
-          $.class,
-        ),
-      ),
-      token.immediate(']'),
-      optional($.quantifier),
-    )),
-
-    negated_set: $ => prec.left(seq(
-      token.immediate('['),
-      token.immediate('^'),
-      repeat1(
-        choice(
-          alias($._raw_character, $.character),
-          alias(token.immediate('-'), $.character),
-          alias(token.immediate('('), $.character),
-          $.range,
-          $.class,
-        ),
-      ),
-      token.immediate(']'),
-      optional($.quantifier),
-    )),
-
-    capture: $ => seq(
-      token.immediate('('),
-      repeat(
-        choice(
-          $.set,
-          $.negated_set,
-          $.class_pattern,
-          $.character,
-          $.capture,
-        ),
-      ),
-      token.immediate(')'),
-    ),
   },
 });

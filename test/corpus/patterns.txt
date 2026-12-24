@@ -1,0 +1,173 @@
+===========================
+Capture takes no quantifier
+===========================
+(a)?
+---
+
+(pattern
+  (capture
+    (character))
+  (character))
+
+================
+Quantified items
+================
+a*.-%d+x?
+---
+
+(pattern
+  (character
+    (zero_or_more))
+  (character
+    (shortest_zero_or_more))
+  (class_pattern
+    (class)
+    (one_or_more))
+  (character
+    (zero_or_one)))
+
+===================
+Escaped punctuation
+===================
+%.%-%%%]
+---
+
+(pattern
+  (class_pattern
+    (class
+      (escape_char)))
+  (class_pattern
+    (class
+      (escape_char)))
+  (class_pattern
+    (class
+      (escape_char)))
+  (class_pattern
+    (class
+      (escape_char))))
+
+=======
+Anchors
+=======
+^a^b$c$
+---
+
+(pattern
+  (anchor_begin)
+  (character)
+  (character)
+  (character)
+  (character)
+  (character)
+  (anchor_end))
+
+===============
+Sets and ranges
+===============
+[a-z_%d]+[^%s,]*
+---
+
+(pattern
+  (set
+    (range
+      (character)
+      (character))
+    (character)
+    (class)
+    (one_or_more))
+  (negated_set
+    (class)
+    (character)
+    (zero_or_more)))
+
+==============================
+Closing bracket first in a set
+==============================
+[]a][^]]
+---
+
+(pattern
+  (set
+    (character)
+    (character))
+  (negated_set
+    (character)))
+
+========================
+Opening bracket in a set
+========================
+[[]
+---
+
+(pattern
+  (set
+    (character)))
+
+========================
+Trailing hyphen in a set
+========================
+[a-]
+---
+
+(pattern
+  (set
+    (character)
+    (character)))
+
+============================
+Nested and position captures
+============================
+(()%s*)
+---
+
+(pattern
+  (capture
+    (capture)
+    (class_pattern
+      (class)
+      (zero_or_more))))
+
+==================================
+Balanced match takes no quantifier
+==================================
+%b()?
+---
+
+(pattern
+  (class_pattern
+    (class
+      (balanced_match
+        (character)
+        (character))))
+  (character))
+
+==================================
+Back reference takes no quantifier
+==================================
+(a)%1+
+---
+
+(pattern
+  (capture
+    (character))
+  (class_pattern
+    (class
+      (capture_index)))
+  (character))
+
+============================
+Frontier takes no quantifier
+============================
+%f[%w]+%f[^%a]
+---
+
+(pattern
+  (class_pattern
+    (frontier_pattern
+      (set
+        (class))))
+  (character)
+  (class_pattern
+    (frontier_pattern
+      (negated_set
+        (class)))))
