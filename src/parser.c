@@ -2600,9 +2600,9 @@ TS_PUBLIC const TSLanguage *tree_sitter_luap(void) {
     .name = "luap",
     .max_reserved_word_set_size = 0,
     .metadata = {
-      .major_version = 1,
-      .minor_version = 0,
-      .patch_version = 2,
+      .major_version = 0,
+      .minor_version = 1,
+      .patch_version = 0,
     },
   };
   return &language;
