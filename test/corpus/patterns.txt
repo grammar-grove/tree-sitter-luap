@@ -189,3 +189,17 @@ Newline and the zero byte class
       (zero_or_more)))
   (negated_set
     (character)))
+
+===============================
+Newlines as balance delimiters
+===============================
+%b
+)
+---
+
+(pattern
+  (class_pattern
+    (class
+      (balanced_match
+        (character)
+        (character)))))
