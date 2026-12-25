@@ -39,7 +39,8 @@ module.exports = grammar({
     anchor_begin: (_) => token.immediate("^"),
     anchor_end: (_) => prec(1, token.immediate("$")),
 
-    _raw_character: (_) => choice(token.immediate(/[^%\(\[\.\n]/), "."),
+    // A newline is a character like any other: `"\n%s*"` in a long string spans lines.
+    _raw_character: (_) => choice(token.immediate(/[^%\(\[\.]/), "."),
 
     character: ($) => seq($._raw_character, optional($.quantifier)),
 
@@ -48,8 +49,8 @@ module.exports = grammar({
     balanced_match: ($) =>
       seq(
         token.immediate("b"),
-        field("first", alias(token.immediate(/./), $.character)),
-        field("last", alias(token.immediate(/./), $.character)),
+        field("first", alias(token.immediate(/(.|\n)/), $.character)),
+        field("last", alias(token.immediate(/(.|\n)/), $.character)),
       ),
 
     // The set of a frontier takes no quantifier.
@@ -66,7 +67,7 @@ module.exports = grammar({
     class: ($) => choice($._single_class, $._item_class),
 
     // Matches one character, so it may take a quantifier.
-    _single_class: ($) => seq(token.immediate("%"), choice(/[acdglpsuwxACDGLPSUWX]/, $.escape_char)),
+    _single_class: ($) => seq(token.immediate("%"), choice(/[acdglpsuwxzACDGLPSUWXZ]/, $.escape_char)),
 
     // A back reference or balanced match is a whole pattern item: no quantifier.
     _item_class: ($) => seq(token.immediate("%"), choice($.capture_index, $.balanced_match)),

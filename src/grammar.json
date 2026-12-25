@@ -96,7 +96,7 @@
           "type": "IMMEDIATE_TOKEN",
           "content": {
             "type": "PATTERN",
-            "value": "[^%\\(\\[\\.\\n]"
+            "value": "[^%\\(\\[\\.]"
           }
         },
         {
@@ -159,7 +159,7 @@
               "type": "IMMEDIATE_TOKEN",
               "content": {
                 "type": "PATTERN",
-                "value": "."
+                "value": "(.|\\n)"
               }
             },
             "named": true,
@@ -175,7 +175,7 @@
               "type": "IMMEDIATE_TOKEN",
               "content": {
                 "type": "PATTERN",
-                "value": "."
+                "value": "(.|\\n)"
               }
             },
             "named": true,
@@ -296,7 +296,7 @@
           "members": [
             {
               "type": "PATTERN",
-              "value": "[acdglpsuwxACDGLPSUWX]"
+              "value": "[acdglpsuwxzACDGLPSUWXZ]"
             },
             {
               "type": "SYMBOL",

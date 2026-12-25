@@ -10,6 +10,13 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Lua patt
 Forked from [tree-sitter-grammars/tree-sitter-luap](https://github.com/tree-sitter-grammars/tree-sitter-luap). Upstream changes are
 merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
+## Limitations
+
+- The pattern is read as written: injected into Lua source, a string escape such as `\n` or `\"` reads as its two
+  characters, not as the character Lua passes to the pattern.
+- A literal NUL byte does not parse; `\0` written as an escape and `%z` do.
+- A trailing newline in a standalone file is part of the pattern, so a `$` before it is a literal, as Lua reads it.
+
 ## Use
 
 This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which

@@ -171,3 +171,21 @@ Frontier takes no quantifier
     (frontier_pattern
       (negated_set
         (class)))))
+
+=================================
+Newline and the zero byte class
+=================================
+(a
+%z*)[^
+]
+---
+
+(pattern
+  (capture
+    (character)
+    (character)
+    (class_pattern
+      (class)
+      (zero_or_more)))
+  (negated_set
+    (character)))
